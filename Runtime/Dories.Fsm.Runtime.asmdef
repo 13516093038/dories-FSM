@@ -1,10 +1,7 @@
 {
     "name": "Dories.Fsm.Runtime",
     "rootNamespace": "Dories.Fsm.Runtime",
-    "references": [
-        "Dories.Reference.Runtime",
-        "Dories.Componentization.Runtime"
-    ],
+    "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

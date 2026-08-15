@@ -1,12 +1,32 @@
 {
     "name": "com.dories.fsm",
     "displayName": "Dories FSM",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "unity": "2022.3",
-    "description": "Dories finite state machine runtime module.",
+    "description": "有限状态机与流程（Procedure）运行时模块，支持编辑器 Play Mode 监视、单元测试与流程示例。",
     "author": {
         "name": "Dories"
     },
+    "keywords": [
+        "fsm",
+        "procedure",
+        "state-machine"
+    ],
+    "license": "MIT",
+    "changelogUrl": "https://github.com/13516093038/dories-FSM/blob/main/CHANGELOG.md",
+    "documentationUrl": "https://github.com/13516093038/dories-FSM/blob/main/README.md",
+    "licensesUrl": "https://github.com/13516093038/dories-FSM/blob/main/LICENSE.md",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/13516093038/dories-FSM.git"
+    },
+    "samples": [
+        {
+            "displayName": "Procedure Sample",
+            "description": "Launch -> Load -> Game 流程示例，并在 Game 流程内演示游戏状态机。",
+            "path": "Sample"
+        }
+    ],
     "dependencies": {
         "com.dories.componentization": "1.0.0",
         "com.dories.reference": "1.0.0"

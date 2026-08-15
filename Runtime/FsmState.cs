@@ -1,46 +1,41 @@
-using System.Threading;
 using UnityEngine;
 
 namespace Dories.Fsm.Runtime
 {
     public class FsmState<T> where T : class
     {
-        protected T Owner { get; set; }
-        protected CancellationTokenSource m_CloseTokenSource;
+        protected T _owner { get; set; }
         
         /// <summary>
         /// 初始化
         /// </summary>
         /// <param name="fsm"></param>
-        protected internal virtual void OnInit(Fsm<T> fsm)
+        protected internal virtual void OnInit(FsmEntity<T> fsm)
         {
-            Owner  = fsm.Owner;
+            _owner  = fsm.Owner;
         }
         
         /// <summary>
         /// 进入
         /// </summary>
         /// <param name="fsm"></param>
-        protected internal virtual void OnEnter(Fsm<T> fsm)
+        protected internal virtual void OnEnter(FsmEntity<T> fsm)
         {
-            m_CloseTokenSource = new CancellationTokenSource();
         }
         
         /// <summary>
         /// 离开
         /// </summary>
         /// <param name="fsm"></param>
-        protected internal virtual void OnLeave(Fsm<T> fsm)
+        protected internal virtual void OnLeave(FsmEntity<T> fsm)
         {
-            m_CloseTokenSource?.Cancel();
-            m_CloseTokenSource?.Dispose();
         }
         
         /// <summary>
         /// 销毁
         /// </summary>
         /// <param name="fsm"></param>
-        protected internal virtual void OnDestroy(Fsm<T> fsm)
+        protected internal virtual void OnDestroy(FsmEntity<T> fsm)
         {
         }
         
@@ -49,7 +44,7 @@ namespace Dories.Fsm.Runtime
         /// </summary>
         /// <param name="fsm"></param>
         /// <typeparam name="TState"></typeparam>
-        protected void ChangeState<TState>(Fsm<T> fsm) where TState : FsmState<T>
+        protected void ChangeState<TState>(FsmEntity<T> fsm) where TState : FsmState<T>
         {
             if (fsm == null)
             {
@@ -59,7 +54,7 @@ namespace Dories.Fsm.Runtime
             fsm.ChangeState<TState>();
         }
 
-        protected void ChangeState(Fsm<T> fsm, FsmState<T> state)
+        protected void ChangeState(FsmEntity<T> fsm, FsmState<T> state)
         {
             if (fsm == null)
             {

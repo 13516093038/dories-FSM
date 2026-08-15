@@ -1,80 +1,296 @@
+using System;
 using System.Collections.Generic;
-using Dories.Componentization.Runtime;
+using UnityEngine;
 
 namespace Dories.Fsm.Runtime
 {
-    public class FsmEntity : Entity, ISingleton
+    public class FsmEntity<T> : FsmBase where T : class
     {
-        //private Dictionary<Type, FsmBase> m_Fsms;
-        private List<FsmBase> m_Fsms;
-        
-        /// <summary>
-        /// 获取有限状态机数量。
-        /// </summary>
-        public int Count => m_Fsms.Count;
-
-        protected override void OnAcquire(object userData = null)
-        {
-            base.OnAcquire(userData);
-            m_Fsms = new List<FsmBase>();
-        }
+        private readonly string _name;
+        private T _owner;
+        private readonly Dictionary<Type, FsmState<T>> _States;
+        private FsmState<T> _currentState;
+        private bool _isDisposed;
+        private float _stateEnterRealtime;
 
         /// <summary>
-        /// 关闭并清理有限状态机管理器。
+        /// 状态机名称
         /// </summary>
-        public override void Dispose()
+        public override string Name => _name;
+
+        /// <summary>
+        /// 拥有者名称
+        /// </summary>
+        public override string OwnerName
         {
-            base.Dispose();
-            foreach (var fsm in m_Fsms)
+            get
             {
-                fsm.Shutdown();
+                if (_owner is UnityEngine.Object unityObject)
+                {
+                    return unityObject != null ? unityObject.name : string.Empty;
+                }
+
+                return _owner != null ? _owner.ToString() : string.Empty;
             }
-            m_Fsms.Clear();
-        }
-        
-        /// <summary>
-        /// 创建有限状态机。
-        /// </summary>
-        /// <typeparam name="T">有限状态机持有者类型。</typeparam>
-        /// <param name="owner">有限状态机持有者。</param>
-        /// <param name="states">有限状态机状态集合。</param>
-        /// <returns>要创建的有限状态机。</returns>
-        public Fsm<T> CreateFsm<T>(T owner, List<FsmState<T>> states) where T : class
-        {
-            Fsm<T> fsm = Fsm<T>.Create(owner, states);
-            m_Fsms.Add(fsm);
-            return fsm;
         }
 
         /// <summary>
-        /// 创建状态机
+        /// 拥有者类型名称
         /// </summary>
-        /// <typeparam name="T"></typeparam>
-        public Fsm<T> CreateFsm<T>(T owner) where T : class
-        {
-            Fsm<T> fsm = Fsm<T>.Create(owner);
-            m_Fsms.Add(fsm);
-            return fsm;
-        }
-        
+        public override string OwnerTypeName => _owner != null ? _owner.GetType().FullName : string.Empty;
+
         /// <summary>
-        /// 销毁有限状态机。
+        /// 状态机拥有者
         /// </summary>
-        /// <typeparam name="T">有限状态机持有者类型。</typeparam>
-        /// <returns>是否销毁有限状态机成功。</returns>
-        public bool DestroyFsm(FsmBase fsm)
+        public T Owner => _owner;
+
+        /// <summary>
+        /// 状态机是否在运行
+        /// </summary>
+        public override bool IsRunning => _currentState != null;
+
+        public override bool IsDisposed => _isDisposed;
+
+        /// <summary>
+        /// 当前状态
+        /// </summary>
+        public FsmState<T> CurrentState => _currentState;
+
+        /// <summary>
+        /// 当前状态类型名称
+        /// </summary>
+        public override string CurrentStateName => _currentState != null ? _currentState.GetType().Name : string.Empty;
+
+        /// <summary>
+        /// 当前状态已持续的时间（秒）
+        /// </summary>
+        public override float CurrentStateTime
         {
-            return InternalDestroyFsm(fsm);
-        }
-        
-        private bool InternalDestroyFsm(FsmBase fsmBase)
-        {
-            if (m_Fsms.Contains(fsmBase))
+            get
             {
-                fsmBase.Shutdown();
-                return m_Fsms.Remove(fsmBase);
+                if (_currentState == null)
+                {
+                    return 0f;
+                }
+
+                return Time.realtimeSinceStartup - _stateEnterRealtime;
             }
-            return false;
+        }
+
+        internal FsmEntity(T owner, string name = null)
+        {
+            _owner = owner;
+            _name = string.IsNullOrEmpty(name)
+                ? (owner != null ? owner.GetType().Name : typeof(T).Name)
+                : name;
+            _States = new Dictionary<Type, FsmState<T>>();
+        }
+
+        /// <summary>
+        /// 获取全部已注册状态的类型名称。
+        /// </summary>
+        public override void GetAllStateNames(List<string> results)
+        {
+            if (results == null)
+            {
+                return;
+            }
+
+            results.Clear();
+            foreach (KeyValuePair<Type, FsmState<T>> state in _States)
+            {
+                results.Add(state.Key.Name);
+            }
+        }
+
+        /// <summary>
+        /// 关闭并清理有限状态机。仅允许 FsmSystem 调用。
+        /// </summary>
+        internal override void Shutdown()
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            if (_currentState != null)
+            {
+                _currentState.OnLeave(this);
+            }
+
+            foreach (KeyValuePair<Type, FsmState<T>> state in _States)
+            {
+                state.Value.OnDestroy(this);
+            }
+
+            _owner = null;
+            _States.Clear();
+
+            _currentState = null;
+            _stateEnterRealtime = 0f;
+            _isDisposed = true;
+        }
+
+        /// <summary>
+        /// 开始有限状态机。
+        /// </summary>
+        /// <typeparam name="TState">要开始的有限状态机状态类型。</typeparam>
+        public void Start<TState>() where TState : FsmState<T>
+        {
+            if (IsRunning)
+            {
+                Debug.LogError("FSM is running, can not start again.");
+                return;
+            }
+            else if (IsDisposed)
+            {
+                Debug.LogError("FSM is disposed, can not start.");
+                return;
+            }
+
+            FsmState<T> state = GetState<TState>();
+            Start(state);
+        }
+
+        /// <summary>
+        /// 开始有限状态机
+        /// </summary>
+        /// <param name="state"></param>
+        public void Start(FsmState<T> state)
+        {
+            if (IsRunning)
+            {
+                Debug.LogError("FSM is running, can not start again.");
+                return;
+            }
+            else if (IsDisposed)
+            {
+                Debug.LogError("FSM is disposed, can not start.");
+                return;
+            }
+            if (state == null)
+            {
+                Debug.LogError($"FSM '{Name}' can not start state which is not exist.");
+                return;
+            }
+            _currentState = state;
+            _stateEnterRealtime = Time.realtimeSinceStartup;
+            _currentState.OnEnter(this);
+        }
+
+        /// <summary>
+        /// 是否存在有限状态机状态。
+        /// </summary>
+        /// <typeparam name="TState">要检查的有限状态机状态类型。</typeparam>
+        /// <returns>是否存在有限状态机状态。</returns>
+        public bool HasState<TState>() where TState : FsmState<T>
+        {
+            return _States.ContainsKey(typeof(TState));
+        }
+
+        /// <summary>
+        /// 获取有限状态机状态。
+        /// </summary>
+        /// <typeparam name="TState">要获取的有限状态机状态类型。</typeparam>
+        /// <returns>要获取的有限状态机状态。</returns>
+        public TState GetState<TState>() where TState : FsmState<T>
+        {
+            FsmState<T> state = null;
+            if (_States.TryGetValue(typeof(TState), out state))
+            {
+                return (TState)state;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 是否拥有状态
+        /// </summary>
+        /// <param name="stateType"></param>
+        /// <returns></returns> <summary>
+        public bool HasState(Type stateType)
+        {
+            if (stateType == null)
+            {
+                Debug.LogError("FSM state type is invalid.");
+            }
+            if (_States == null)
+            {
+                return false;
+            }
+
+            return _States.ContainsKey(stateType);
+        }
+
+        /// <summary>
+        /// 添加状态
+        /// </summary>
+        /// <param name="state"></param>
+        public void AddState(FsmState<T> state)
+        {
+            if (state == null)
+            {
+                Debug.LogError("FSM state is invalid.");
+                return;
+            }
+            if (HasState(state.GetType()))
+            {
+                Debug.LogError($"FSM '{typeof(T).Name}' state '{state.GetType().Name}' is already exist.");
+                return;
+            }
+
+            _States.Add(state.GetType(), state);
+            state.OnInit(this);
+        }
+
+
+        /// <summary>
+        /// 切换当前有限状态机状态。
+        /// </summary>
+        internal void ChangeState<TState>() where TState : FsmState<T>
+        {
+            if (_currentState == null)
+            {
+                Debug.LogError("Current state is invalid.");
+                return;
+            }
+            else if (IsDisposed)
+            {
+                Debug.LogError("FSM is disposed, can not change state.");
+                return;
+            }
+
+            FsmState<T> state = GetState<TState>();
+            ChangeState(state);
+        }
+
+        /// <summary>
+        /// 切换状态
+        /// </summary>
+        /// <param name="state"></param>要切换的组件<summary>
+         internal void ChangeState(FsmState<T> state)
+        {
+            if (_currentState == null)
+            {
+                Debug.LogError("Current state is invalid.");
+                return;
+            }
+
+            if (state == _currentState)
+            {
+                return;
+            }
+            else if (state == null)
+            {
+                Debug.LogError("State is invalid.");
+                return;
+            }
+
+            _currentState.OnLeave(this);
+            _currentState = state;
+            _stateEnterRealtime = Time.realtimeSinceStartup;
+            _currentState.OnEnter(this);
         }
     }
 }
