@@ -7,12 +7,10 @@
 在 Unity `Packages/manifest.json` 中加入：
 
 ```json
-"com.dories.fsm": "https://github.com/13516093038/dories-FSM.git#v1.1.0",
-"com.dories.componentization": "https://github.com/13516093038/dories-componentization.git#v1.0.0",
-"com.dories.reference": "https://github.com/13516093038/dories-reference.git#v1.0.0"
+"com.dories.fsm": "https://github.com/13516093038/dories-FSM.git#v1.1.1"
 ```
 
-通过 Git URL 安装时，传递依赖不会自动解析，需同时声明 `componentization` 与 `reference`。
+本包无其它 Dories 包依赖，单独安装即可。
 
 ## 功能
 

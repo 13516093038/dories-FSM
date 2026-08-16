@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.1] - 2026-08-16
+
+### Fixed
+
+- 移除未使用的 `com.dories.componentization`、`com.dories.reference` 包依赖
+
 ## [1.1.0] - 2026-08-15
 
 ### Added
