@@ -7,7 +7,7 @@
 在 Unity `Packages/manifest.json` 中加入：
 
 ```json
-"com.dories.fsm": "https://github.com/13516093038/dories-FSM.git#v1.1.1"
+"com.dories.fsm": "https://github.com/13516093038/dories-FSM.git#v1.1.2"
 ```
 
 本包无其它 Dories 包依赖，单独安装即可。
@@ -46,7 +46,7 @@ procedureSystem.Dispose();
 
 ## Sample
 
-打开 `Sample/FsmSampleScene`，或在空场景挂上 `ProcedureSampleBootstrap`。
+通过 Package Manager 导入 **Procedure Sample**。导入后打开 `Samples~/FsmSampleScene`，或在空场景挂上 `ProcedureSampleBootstrap`。
 
 流程：`ProcedureLaunch` → `ProcedureLoad` → `ProcedureGame`。
 

@@ -1,7 +1,7 @@
 {
     "name": "com.dories.fsm",
     "displayName": "Dories FSM",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "unity": "2022.3",
     "description": "有限状态机与流程（Procedure）运行时模块，支持编辑器 Play Mode 监视、单元测试与流程示例。",
     "author": {
@@ -24,7 +24,7 @@
         {
             "displayName": "Procedure Sample",
             "description": "Launch -> Load -> Game 流程示例，并在 Game 流程内演示游戏状态机。",
-            "path": "Sample"
+            "path": "Samples~"
         }
     ],
     "dependencies": {}
