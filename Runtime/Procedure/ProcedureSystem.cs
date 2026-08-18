@@ -25,31 +25,37 @@ namespace Dories.Fsm.Runtime.Procedure
         public ProcedureSystem()
         {
             _fsmSystem = new FsmSystem();
+            _procedureFsm = _fsmSystem.CreateFsm(this, "Game Procedure");
         }
 
         /// <summary>
-        /// 初始化流程状态机并注册流程。
+        /// 注册流程。
         /// </summary>
-        /// <param name="procedures">要注册的流程。</param>
-        public void Initialize(params ProcedureBase[] procedures)
+        /// <param name="procedure">要注册的流程。</param>
+        public void RegisterProcedure(ProcedureBase procedure)
         {
-            if (_procedureFsm != null)
+            if (procedure == null)
             {
-                Debug.LogError("Procedure system is already initialized.");
+                Debug.LogError("Procedure is null.");
+                return;
+            }
+            
+            if (_procedureFsm.HasState(procedure.GetType()))
+            {
+                Debug.LogError("Procedure is already registered.");
                 return;
             }
 
-            if (procedures == null || procedures.Length <= 0)
-            {
-                Debug.LogError("Procedures is invalid.");
-                return;
-            }
+            _procedureFsm.AddState(procedure);
+        }
 
-            _procedureFsm = _fsmSystem.CreateFsm(this, "Procedure");
-            foreach (ProcedureBase procedure in procedures)
-            {
-                _procedureFsm.AddState(procedure);
-            }
+        /// <summary>
+        /// 注册流程。
+        /// </summary>
+        /// <typeparam name="T">要注册的流程类型。</typeparam>
+        public void RegisterProcedure<T>() where T : ProcedureBase
+        {
+            RegisterProcedure(Activator.CreateInstance<T>());
         }
 
         /// <summary>
@@ -65,21 +71,6 @@ namespace Dories.Fsm.Runtime.Procedure
             }
 
             _procedureFsm.Start<T>();
-        }
-
-        /// <summary>
-        /// 开始指定流程。
-        /// </summary>
-        /// <param name="procedure">要开始的流程。</param>
-        public void StartProcedure(ProcedureBase procedure)
-        {
-            if (_procedureFsm == null)
-            {
-                Debug.LogError("Procedure system is not initialized.");
-                return;
-            }
-
-            _procedureFsm.Start(procedure);
         }
 
         /// <summary>
