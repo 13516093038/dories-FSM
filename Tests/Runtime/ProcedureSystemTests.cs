@@ -25,12 +25,20 @@ namespace Dories.Fsm.Tests
         }
 
         [Test]
-        public void Initialize_RegistersProcedures_AndCanStart()
+        public void Constructor_CreatesProcedureFsm()
+        {
+            Assert.IsTrue(_procedureSystem.IsInitialized);
+            Assert.IsNull(_procedureSystem.CurrentProcedure);
+        }
+
+        [Test]
+        public void RegisterProcedure_AndStart_EntersGivenProcedure()
         {
             LaunchProcedure launch = new LaunchProcedure();
-            _procedureSystem.Initialize(launch, new LoadProcedure(), new GameProcedure());
+            _procedureSystem.RegisterProcedure(launch);
+            _procedureSystem.RegisterProcedure(new LoadProcedure());
+            _procedureSystem.RegisterProcedure(new GameProcedure());
 
-            Assert.IsTrue(_procedureSystem.IsInitialized);
             Assert.IsNull(_procedureSystem.CurrentProcedure);
 
             _procedureSystem.StartProcedure<LaunchProcedure>();
@@ -46,13 +54,17 @@ namespace Dories.Fsm.Tests
         }
 
         [Test]
-        public void StartProcedure_ByInstance_EntersGivenProcedure()
+        public void RegisterProcedure_Generic_CreatesAndStarts()
         {
-            LoadProcedure load = new LoadProcedure();
-            _procedureSystem.Initialize(new LaunchProcedure(), load, new GameProcedure());
-            _procedureSystem.StartProcedure(load);
+            _procedureSystem.RegisterProcedure<LaunchProcedure>();
+            _procedureSystem.StartProcedure<LaunchProcedure>();
 
-            Assert.AreSame(load, _procedureSystem.CurrentProcedure);
+            Assert.IsInstanceOf<LaunchProcedure>(_procedureSystem.CurrentProcedure);
+            CollectionAssert.AreEqual(new[]
+            {
+                "Launch.OnInit",
+                "Launch.OnEnter"
+            }, RecordingProcedure.Sequence);
         }
 
         [Test]
@@ -61,7 +73,9 @@ namespace Dories.Fsm.Tests
             LaunchProcedure launch = new LaunchProcedure();
             LoadProcedure load = new LoadProcedure();
             GameProcedure game = new GameProcedure();
-            _procedureSystem.Initialize(launch, load, game);
+            _procedureSystem.RegisterProcedure(launch);
+            _procedureSystem.RegisterProcedure(load);
+            _procedureSystem.RegisterProcedure(game);
             _procedureSystem.StartProcedure<LaunchProcedure>();
 
             launch.GoTo<LoadProcedure>();
@@ -84,52 +98,63 @@ namespace Dories.Fsm.Tests
         }
 
         [Test]
-        public void Initialize_Twice_LogsError()
+        public void RegisterProcedure_Null_LogsError()
         {
-            _procedureSystem.Initialize(new LaunchProcedure());
+            LogAssert.Expect(LogType.Error, "Procedure is null.");
+            _procedureSystem.RegisterProcedure(null);
+            Assert.IsNull(_procedureSystem.CurrentProcedure);
+        }
 
-            LogAssert.Expect(LogType.Error, "Procedure system is already initialized.");
-            _procedureSystem.Initialize(new LoadProcedure());
+        [Test]
+        public void RegisterProcedure_Duplicate_LogsErrorAndKeepsOriginal()
+        {
+            LaunchProcedure first = new LaunchProcedure();
+            _procedureSystem.RegisterProcedure(first);
+
+            LogAssert.Expect(LogType.Error, "Procedure is already registered.");
+            _procedureSystem.RegisterProcedure(new LaunchProcedure());
 
             _procedureSystem.StartProcedure<LaunchProcedure>();
-            Assert.IsInstanceOf<LaunchProcedure>(_procedureSystem.CurrentProcedure);
+            Assert.AreSame(first, _procedureSystem.CurrentProcedure);
         }
 
         [Test]
-        public void Initialize_Empty_LogsError()
+        public void StartProcedure_Unregistered_LogsError()
         {
-            LogAssert.Expect(LogType.Error, "Procedures is invalid.");
-            _procedureSystem.Initialize();
-            Assert.IsFalse(_procedureSystem.IsInitialized);
-        }
-
-        [Test]
-        public void Initialize_Null_LogsError()
-        {
-            LogAssert.Expect(LogType.Error, "Procedures is invalid.");
-            _procedureSystem.Initialize(null);
-            Assert.IsFalse(_procedureSystem.IsInitialized);
-        }
-
-        [Test]
-        public void StartProcedure_BeforeInitialize_LogsError()
-        {
-            LogAssert.Expect(LogType.Error, "Procedure system is not initialized.");
+            LogAssert.Expect(LogType.Error, "FSM 'Game Procedure' can not start state which is not exist.");
             _procedureSystem.StartProcedure<LaunchProcedure>();
             Assert.IsNull(_procedureSystem.CurrentProcedure);
         }
 
         [Test]
-        public void StartProcedure_ByInstance_BeforeInitialize_LogsError()
+        public void StartProcedure_WhenAlreadyRunning_LogsError()
         {
+            _procedureSystem.RegisterProcedure<LaunchProcedure>();
+            _procedureSystem.RegisterProcedure<LoadProcedure>();
+            _procedureSystem.StartProcedure<LaunchProcedure>();
+
+            LogAssert.Expect(LogType.Error, "FSM is running, can not start again.");
+            _procedureSystem.StartProcedure<LoadProcedure>();
+
+            Assert.IsInstanceOf<LaunchProcedure>(_procedureSystem.CurrentProcedure);
+        }
+
+        [Test]
+        public void StartProcedure_AfterDispose_LogsError()
+        {
+            _procedureSystem.Dispose();
+
             LogAssert.Expect(LogType.Error, "Procedure system is not initialized.");
-            _procedureSystem.StartProcedure(new LaunchProcedure());
+            _procedureSystem.StartProcedure<LaunchProcedure>();
+            Assert.IsFalse(_procedureSystem.IsInitialized);
+            Assert.IsNull(_procedureSystem.CurrentProcedure);
         }
 
         [Test]
         public void Dispose_DestroysProcedureFsm_AndIsIdempotent()
         {
-            _procedureSystem.Initialize(new LaunchProcedure(), new LoadProcedure());
+            _procedureSystem.RegisterProcedure(new LaunchProcedure());
+            _procedureSystem.RegisterProcedure(new LoadProcedure());
             _procedureSystem.StartProcedure<LaunchProcedure>();
 
             _procedureSystem.Dispose();
@@ -146,7 +171,7 @@ namespace Dories.Fsm.Tests
         public void Procedure_CanHostNestedGameFsm()
         {
             NestedGameProcedure procedure = new NestedGameProcedure();
-            _procedureSystem.Initialize(procedure);
+            _procedureSystem.RegisterProcedure(procedure);
             _procedureSystem.StartProcedure<NestedGameProcedure>();
 
             Assert.IsNotNull(procedure.GameFsm);
