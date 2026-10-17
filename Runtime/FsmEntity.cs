@@ -8,7 +8,7 @@ namespace Dories.Fsm.Runtime
     {
         private readonly string _name;
         private T _owner;
-        private readonly Dictionary<Type, FsmState<T>> _States;
+        private readonly Dictionary<Type, FsmState<T>> _states;
         private FsmState<T> _currentState;
         private bool _isDisposed;
         private float _stateEnterRealtime;
@@ -83,7 +83,7 @@ namespace Dories.Fsm.Runtime
             _name = string.IsNullOrEmpty(name)
                 ? (owner != null ? owner.GetType().Name : typeof(T).Name)
                 : name;
-            _States = new Dictionary<Type, FsmState<T>>();
+            _states = new Dictionary<Type, FsmState<T>>();
         }
 
         /// <summary>
@@ -97,7 +97,7 @@ namespace Dories.Fsm.Runtime
             }
 
             results.Clear();
-            foreach (KeyValuePair<Type, FsmState<T>> state in _States)
+            foreach (KeyValuePair<Type, FsmState<T>> state in _states)
             {
                 results.Add(state.Key.Name);
             }
@@ -118,13 +118,13 @@ namespace Dories.Fsm.Runtime
                 _currentState.OnLeave(this);
             }
 
-            foreach (KeyValuePair<Type, FsmState<T>> state in _States)
+            foreach (KeyValuePair<Type, FsmState<T>> state in _states)
             {
                 state.Value.OnDestroy(this);
             }
 
             _owner = null;
-            _States.Clear();
+            _states.Clear();
 
             _currentState = null;
             _stateEnterRealtime = 0f;
@@ -185,7 +185,7 @@ namespace Dories.Fsm.Runtime
         /// <returns>是否存在有限状态机状态。</returns>
         public bool HasState<TState>() where TState : FsmState<T>
         {
-            return _States.ContainsKey(typeof(TState));
+            return _states.ContainsKey(typeof(TState));
         }
 
         /// <summary>
@@ -196,7 +196,7 @@ namespace Dories.Fsm.Runtime
         public TState GetState<TState>() where TState : FsmState<T>
         {
             FsmState<T> state = null;
-            if (_States.TryGetValue(typeof(TState), out state))
+            if (_states.TryGetValue(typeof(TState), out state))
             {
                 return (TState)state;
             }
@@ -215,12 +215,12 @@ namespace Dories.Fsm.Runtime
             {
                 Debug.LogError("FSM state type is invalid.");
             }
-            if (_States == null)
+            if (_states == null)
             {
                 return false;
             }
 
-            return _States.ContainsKey(stateType);
+            return _states.ContainsKey(stateType);
         }
 
         /// <summary>
@@ -240,8 +240,29 @@ namespace Dories.Fsm.Runtime
                 return;
             }
 
-            _States.Add(state.GetType(), state);
+            _states.Add(state.GetType(), state);
             state.OnInit(this);
+        }
+
+        /// <summary>
+        /// 移除状态。
+        /// </summary>
+        /// <typeparam name="TState"></typeparam>
+        /// <exception cref="InvalidOperationException"></exception>
+        public void RemoveState<TState>() where TState : FsmState<T>
+        {
+            if(!HasState<TState>())
+            {
+                throw new InvalidOperationException($"FSM '{typeof(T).Name}' state '{typeof(TState).Name}' is not exist.");
+            }
+
+            if(CurrentState is TState)
+            {
+                throw new InvalidOperationException($"Can't remove the current state {typeof(TState).Name}.");
+            }
+
+            _states[typeof(TState)].OnDestroy(this);
+            _states.Remove(typeof(TState));  
         }
 
 

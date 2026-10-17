@@ -59,6 +59,26 @@ namespace Dories.Fsm.Runtime.Procedure
         }
 
         /// <summary>
+        /// 注销流程。
+        /// </summary>
+        /// <typeparam name="T">要注销的流程类型。</typeparam>
+        /// <exception cref="InvalidOperationException">如果流程未注册或当前流程为要注销的流程，则抛出异常。</exception>
+        public void UnRegisterProcedure<T>() where T : ProcedureBase
+        {
+            if(!_procedureFsm.HasState(typeof(T)))
+            {
+                throw new InvalidOperationException($"Procedure {typeof(T).Name} is not registered.");
+            }
+
+            if(_procedureFsm.CurrentState is T)
+            {
+                throw new InvalidOperationException($"Can't unregister the current procedure {typeof(T).Name}.");
+            }
+
+            _procedureFsm.RemoveState<T>();
+        }
+
+        /// <summary>
         /// 开始指定流程。
         /// </summary>
         /// <typeparam name="T">要开始的流程类型。</typeparam>
@@ -71,6 +91,26 @@ namespace Dories.Fsm.Runtime.Procedure
             }
 
             _procedureFsm.Start<T>();
+        }
+
+        /// <summary>
+        /// 切换流程。
+        /// </summary>
+        /// <typeparam name="T">要切换的流程类型。</typeparam>
+        /// <exception cref="InvalidOperationException">如果流程未注册或当前流程为要切换的流程，则抛出异常。</exception>
+        public void ChangeProcedure<T>() where T : ProcedureBase
+        {
+            if (!_procedureFsm.HasState<T>())
+            {
+                throw new InvalidOperationException($"Procedure {typeof(T).Name} is not registered.");
+            }
+
+            if (_procedureFsm.CurrentState is T)
+            {
+                throw new InvalidOperationException($"Procedure {typeof(T).Name} is already the current procedure.");
+            }
+
+            _procedureFsm.ChangeState<T>();
         }
 
         /// <summary>
