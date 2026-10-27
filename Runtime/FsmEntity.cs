@@ -1,4 +1,5 @@
 using System;
+using Dories.Logging;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -139,12 +140,12 @@ namespace Dories.Fsm.Runtime
         {
             if (IsRunning)
             {
-                Debug.LogError("FSM is running, can not start again.");
+                Log.Error("Fsm", "FSM is running, can not start again.");
                 return;
             }
             else if (IsDisposed)
             {
-                Debug.LogError("FSM is disposed, can not start.");
+                Log.Error("Fsm", "FSM is disposed, can not start.");
                 return;
             }
 
@@ -160,22 +161,38 @@ namespace Dories.Fsm.Runtime
         {
             if (IsRunning)
             {
-                Debug.LogError("FSM is running, can not start again.");
+                Log.Error("Fsm", "FSM is running, can not start again.");
                 return;
             }
             else if (IsDisposed)
             {
-                Debug.LogError("FSM is disposed, can not start.");
+                Log.Error("Fsm", "FSM is disposed, can not start.");
                 return;
             }
             if (state == null)
             {
-                Debug.LogError($"FSM '{Name}' can not start state which is not exist.");
+                Log.Error("Fsm", $"FSM '{Name}' can not start state which is not exist.");
                 return;
             }
             _currentState = state;
             _stateEnterRealtime = Time.realtimeSinceStartup;
             _currentState.OnEnter(this);
+        }
+
+        /// <summary>
+        /// 开始有限状态机。
+        /// </summary>
+        /// <param name="stateType">要开始的状态类型。</param>
+        public void Start(Type stateType)
+        {
+            if (stateType == null)
+            {
+                Log.Error("Fsm", "FSM state type is invalid.");
+                return;
+            }
+
+            _states.TryGetValue(stateType, out var state);
+            Start(state);
         }
 
         /// <summary>
@@ -213,7 +230,7 @@ namespace Dories.Fsm.Runtime
         {
             if (stateType == null)
             {
-                Debug.LogError("FSM state type is invalid.");
+                Log.Error("Fsm", "FSM state type is invalid.");
             }
             if (_states == null)
             {
@@ -231,12 +248,12 @@ namespace Dories.Fsm.Runtime
         {
             if (state == null)
             {
-                Debug.LogError("FSM state is invalid.");
+                Log.Error("Fsm", "FSM state is invalid.");
                 return;
             }
             if (HasState(state.GetType()))
             {
-                Debug.LogError($"FSM '{typeof(T).Name}' state '{state.GetType().Name}' is already exist.");
+                Log.Error("Fsm", $"FSM '{typeof(T).Name}' state '{state.GetType().Name}' is already exist.");
                 return;
             }
 
@@ -273,12 +290,12 @@ namespace Dories.Fsm.Runtime
         {
             if (_currentState == null)
             {
-                Debug.LogError("Current state is invalid.");
+                Log.Error("Fsm", "Current state is invalid.");
                 return;
             }
             else if (IsDisposed)
             {
-                Debug.LogError("FSM is disposed, can not change state.");
+                Log.Error("Fsm", "FSM is disposed, can not change state.");
                 return;
             }
 
@@ -294,7 +311,7 @@ namespace Dories.Fsm.Runtime
         {
             if (_currentState == null)
             {
-                Debug.LogError("Current state is invalid.");
+                Log.Error("Fsm", "Current state is invalid.");
                 return;
             }
 
@@ -304,7 +321,7 @@ namespace Dories.Fsm.Runtime
             }
             else if (state == null)
             {
-                Debug.LogError("State is invalid.");
+                Log.Error("Fsm", "State is invalid.");
                 return;
             }
 

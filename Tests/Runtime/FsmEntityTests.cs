@@ -46,7 +46,7 @@ namespace Dories.Fsm.Tests
         [Test]
         public void AddState_Null_LogsError()
         {
-            LogAssert.Expect(LogType.Error, "FSM state is invalid.");
+            LogAssert.Expect(LogType.Error, "[Fsm] FSM state is invalid.");
             _fsm.AddState(null);
             Assert.IsFalse(_fsm.HasState<IdleState>());
         }
@@ -57,7 +57,7 @@ namespace Dories.Fsm.Tests
             IdleState first = new IdleState();
             _fsm.AddState(first);
 
-            LogAssert.Expect(LogType.Error, "FSM 'FsmTestOwner' state 'IdleState' is already exist.");
+            LogAssert.Expect(LogType.Error, "[Fsm] FSM 'FsmTestOwner' state 'IdleState' is already exist.");
             _fsm.AddState(new IdleState());
 
             Assert.AreSame(first, _fsm.GetState<IdleState>());
@@ -96,7 +96,7 @@ namespace Dories.Fsm.Tests
         [Test]
         public void Start_MissingState_LogsError()
         {
-            LogAssert.Expect(LogType.Error, "FSM 'Combat' can not start state which is not exist.");
+            LogAssert.Expect(LogType.Error, "[Fsm] FSM 'Combat' can not start state which is not exist.");
             _fsm.Start<IdleState>();
 
             Assert.IsFalse(_fsm.IsRunning);
@@ -110,7 +110,7 @@ namespace Dories.Fsm.Tests
             _fsm.AddState(new WalkState());
             _fsm.Start<IdleState>();
 
-            LogAssert.Expect(LogType.Error, "FSM is running, can not start again.");
+            LogAssert.Expect(LogType.Error, "[Fsm] FSM is running, can not start again.");
             _fsm.Start<WalkState>();
 
             Assert.IsInstanceOf<IdleState>(_fsm.CurrentState);
@@ -128,7 +128,7 @@ namespace Dories.Fsm.Tests
             _fsm.AddState(new IdleState());
             _fsmSystem.DestroyFsm(_fsm);
 
-            LogAssert.Expect(LogType.Error, "FSM is disposed, can not start.");
+            LogAssert.Expect(LogType.Error, "[Fsm] FSM is disposed, can not start.");
             _fsm.Start<IdleState>();
             Assert.IsFalse(_fsm.IsRunning);
         }
@@ -163,7 +163,7 @@ namespace Dories.Fsm.Tests
             _fsm.AddState(idle);
             _fsm.Start<IdleState>();
 
-            LogAssert.Expect(LogType.Error, "State is invalid.");
+            LogAssert.Expect(LogType.Error, "[Fsm] State is invalid.");
             idle.GoTo<AttackState>(_fsm);
 
             Assert.AreSame(idle, _fsm.CurrentState);

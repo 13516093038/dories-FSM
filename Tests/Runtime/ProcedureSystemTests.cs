@@ -54,6 +54,15 @@ namespace Dories.Fsm.Tests
         }
 
         [Test]
+        public void StartProcedure_ByType_EntersGivenProcedure()
+        {
+            LaunchProcedure launch = new LaunchProcedure();
+            _procedureSystem.RegisterProcedure(launch);
+            _procedureSystem.StartProcedure(typeof(LaunchProcedure));
+            Assert.AreSame(launch, _procedureSystem.CurrentProcedure);
+        }
+
+        [Test]
         public void RegisterProcedure_Generic_CreatesAndStarts()
         {
             _procedureSystem.RegisterProcedure<LaunchProcedure>();
@@ -100,7 +109,7 @@ namespace Dories.Fsm.Tests
         [Test]
         public void RegisterProcedure_Null_LogsError()
         {
-            LogAssert.Expect(LogType.Error, "Procedure is null.");
+            LogAssert.Expect(LogType.Error, "[Procedure] Procedure is null.");
             _procedureSystem.RegisterProcedure(null);
             Assert.IsNull(_procedureSystem.CurrentProcedure);
         }
@@ -111,7 +120,7 @@ namespace Dories.Fsm.Tests
             LaunchProcedure first = new LaunchProcedure();
             _procedureSystem.RegisterProcedure(first);
 
-            LogAssert.Expect(LogType.Error, "Procedure is already registered.");
+            LogAssert.Expect(LogType.Error, "[Procedure] Procedure is already registered.");
             _procedureSystem.RegisterProcedure(new LaunchProcedure());
 
             _procedureSystem.StartProcedure<LaunchProcedure>();
@@ -121,7 +130,7 @@ namespace Dories.Fsm.Tests
         [Test]
         public void StartProcedure_Unregistered_LogsError()
         {
-            LogAssert.Expect(LogType.Error, "FSM 'Game Procedure' can not start state which is not exist.");
+            LogAssert.Expect(LogType.Error, "[Fsm] FSM 'Game Procedure' can not start state which is not exist.");
             _procedureSystem.StartProcedure<LaunchProcedure>();
             Assert.IsNull(_procedureSystem.CurrentProcedure);
         }
@@ -133,7 +142,7 @@ namespace Dories.Fsm.Tests
             _procedureSystem.RegisterProcedure<LoadProcedure>();
             _procedureSystem.StartProcedure<LaunchProcedure>();
 
-            LogAssert.Expect(LogType.Error, "FSM is running, can not start again.");
+            LogAssert.Expect(LogType.Error, "[Fsm] FSM is running, can not start again.");
             _procedureSystem.StartProcedure<LoadProcedure>();
 
             Assert.IsInstanceOf<LaunchProcedure>(_procedureSystem.CurrentProcedure);
@@ -144,7 +153,7 @@ namespace Dories.Fsm.Tests
         {
             _procedureSystem.Dispose();
 
-            LogAssert.Expect(LogType.Error, "Procedure system is not initialized.");
+            LogAssert.Expect(LogType.Error, "[Procedure] Procedure system is not initialized.");
             _procedureSystem.StartProcedure<LaunchProcedure>();
             Assert.IsFalse(_procedureSystem.IsInitialized);
             Assert.IsNull(_procedureSystem.CurrentProcedure);

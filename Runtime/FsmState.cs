@@ -1,4 +1,5 @@
 using UnityEngine;
+using Dories.Logging;
 
 namespace Dories.Fsm.Runtime
 {
@@ -48,7 +49,7 @@ namespace Dories.Fsm.Runtime
         {
             if (fsm == null)
             {
-                Debug.LogError("FSM is invalid.");
+                Log.Error("Fsm", "FSM is invalid.");
                 return;
             }
             fsm.ChangeState<TState>();
@@ -58,7 +59,7 @@ namespace Dories.Fsm.Runtime
         {
             if (fsm == null)
             {
-                Debug.LogError("FSM is invalid.");
+                Log.Error("Fsm", "FSM is invalid.");
                 return;
             }
 

@@ -1,7 +1,9 @@
 {
     "name": "Dories.Fsm.Runtime",
     "rootNamespace": "Dories.Fsm.Runtime",
-    "references": [],
+    "references": [
+        "Dories.Logging.Runtime"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

@@ -1,4 +1,5 @@
 using System;
+using Dories.Logging;
 using UnityEngine;
 
 namespace Dories.Fsm.Runtime.Procedure
@@ -36,13 +37,13 @@ namespace Dories.Fsm.Runtime.Procedure
         {
             if (procedure == null)
             {
-                Debug.LogError("Procedure is null.");
+                Log.Error("Procedure", "Procedure is null.");
                 return;
             }
             
             if (_procedureFsm.HasState(procedure.GetType()))
             {
-                Debug.LogError("Procedure is already registered.");
+                Log.Error("Procedure", "Procedure is already registered.");
                 return;
             }
 
@@ -86,11 +87,26 @@ namespace Dories.Fsm.Runtime.Procedure
         {
             if (_procedureFsm == null)
             {
-                Debug.LogError("Procedure system is not initialized.");
+                Log.Error("Procedure", "Procedure system is not initialized.");
                 return;
             }
 
             _procedureFsm.Start<T>();
+        }
+
+        /// <summary>
+        /// 开始指定流程。
+        /// </summary>
+        /// <param name="procedureType">要开始的流程类型。</param>
+        public void StartProcedure(Type procedureType)
+        {
+            if (_procedureFsm == null)
+            {
+                Log.Error("Procedure", "Procedure system is not initialized.");
+                return;
+            }
+
+            _procedureFsm.Start(procedureType);
         }
 
         /// <summary>

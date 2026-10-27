@@ -27,5 +27,7 @@
             "path": "Samples~"
         }
     ],
-    "dependencies": {}
+    "dependencies": {
+        "com.dories.logging": "1.0.0"
+    }
 }
